@@ -1,0 +1,62 @@
+# ===================================================
+# .gitignore — Multi-AI System
+# ===================================================
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+.yarn/install-state.gz
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+.nyc_output
+
+# Next.js
+.next/
+out/
+build/
+dist/
+
+# Production
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files (NEVER commit secrets)
+.env
+.env.local
+.env.*.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.log
+
+# IDE / Editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+.idea/
+.DS_Store
+*.swp
+*.swo
+Thumbs.db
+
+# OS
+.DS_Store
+ehthumbs.db
+Desktop.ini
+
+# Misc
+.cache/
+.parcel-cache/
+.eslintcache
+.turbo
+.vercel
+
+# Local scaffold artefacts
+scaffold-output.txt

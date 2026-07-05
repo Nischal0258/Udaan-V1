@@ -1,0 +1,17 @@
+.next
+node_modules
+out
+dist
+build
+coverage
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.tsbuildinfo
+next-env.d.ts
+scaffold-output.txt

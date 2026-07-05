@@ -1,0 +1,58 @@
+# Supabase local development stack.
+#
+# Use: npx supabase start   (requires Docker + Supabase CLI)
+# Stop: npx supabase stop
+#
+# This config mirrors the production Supabase project (ap-south-1 Mumbai).
+
+project_id = "borderless-opportunities"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[db.pooler]
+enabled = false
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1:54321"
+
+[inbucket]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000"]
+jwt_expiry = 3600
+enable_signup = true
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+
+[auth.phone]
+enable_signup = true
+enable_login = true
+# Phone OTP is sent via MSG91 in production. In local dev, InBucket (port 54324)
+# captures the OTP for inspection.
+test_phone = "5555555555"
+
+[edge_runtime]
+enabled = false

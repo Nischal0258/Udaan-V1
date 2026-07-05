@@ -1,0 +1,49 @@
+/**
+ * POST /api/dpdpa/consent/withdraw
+ *
+ * Body: { purpose: ConsentPurpose | "all", policyVersion, note? }
+ *
+ * Auth: requires a valid session cookie.
+ */
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { SESSION_COOKIE_NAME, verifySessionCookie } from "@/lib/auth";
+import { consentWithdrawSchema } from "@/lib/schemas/dpdpa";
+import { withdrawUserConsents, DpdpaError } from "@/lib/dpdpa";
+import { getRequestMeta } from "@/lib/request";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function POST(request: Request): Promise<NextResponse> {
+  const session = verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+  const parsed = consentWithdrawSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Validation failed", details: parsed.error.flatten() },
+      { status: 400 },
+    );
+  }
+  const meta = getRequestMeta();
+  try {
+    const result = await withdrawUserConsents(session.userId, parsed.data, meta);
+    return NextResponse.json(result, { status: 200 });
+  } catch (e) {
+    if (e instanceof DpdpaError) {
+      return NextResponse.json({ error: e.message, code: e.code }, { status: 500 });
+    }
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Internal error" },
+      { status: 500 },
+    );
+  }
+}

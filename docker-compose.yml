@@ -1,0 +1,39 @@
+# Local development stack for the database.
+#
+# Start:   docker compose up -d
+# Stop:    docker compose down
+# Reset:   docker compose down -v
+#
+# After starting, apply migrations with:
+#   docker compose exec -T db psql -U postgres -d borderless -f /docker-entrypoint-initdb.d/20260702000001_init_enums_and_extensions.sql
+#   ... (run each migration in order)
+#
+# Or use the convenience script:
+#   npm run db:reset
+#
+# The default credentials below are INSECURE. Never reuse them in production.
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: borderless-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: borderless
+    ports:
+      - "54322:5432"  # 54322 to avoid clashing with any local Postgres on 5432
+    volumes:
+      - borderless-pgdata:/var/lib/postgresql/data
+      # Auto-apply migrations on first start (alphabetical order).
+      # If you re-run, mount scripts/db-reset.sh and run it explicitly.
+      - ./supabase/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d borderless"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  borderless-pgdata:
