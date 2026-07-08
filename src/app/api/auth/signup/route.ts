@@ -41,17 +41,19 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  // All required consents must be granted.
-  const allGranted = parsed.data.consents.every((c) => c.granted);
-  if (!allGranted) {
-    return NextResponse.json(
-      {
-        error:
-          "All required consents must be granted to create an account. To decline, do not submit signup.",
-        declined: parsed.data.consents.filter((c) => !c.granted).map((c) => c.purpose),
-      },
-      { status: 422 },
-    );
+  // All required consents must be granted if provided.
+  if (parsed.data.consents.length > 0) {
+    const allGranted = parsed.data.consents.every((c) => c.granted);
+    if (!allGranted) {
+      return NextResponse.json(
+        {
+          error:
+            "All required consents must be granted to create an account. To decline, do not submit signup.",
+          declined: parsed.data.consents.filter((c) => !c.granted).map((c) => c.purpose),
+        },
+        { status: 422 },
+      );
+    }
   }
 
   const meta = getRequestMeta();

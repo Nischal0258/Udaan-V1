@@ -65,7 +65,7 @@ export default function OpportunityActions({ opportunityId, applicationUrl, stat
         <p className="text-sm text-gray-700 dark:text-gray-200">
           Sign in to save or apply to this opportunity.
         </p>
-        <Link href="/signup" className="btn-primary inline-block">
+        <Link href="/login" className="btn-primary inline-block">
           Sign in to apply
         </Link>
       </div>

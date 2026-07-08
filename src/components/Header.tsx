@@ -59,24 +59,32 @@ export default function Header() {
         <div className="flex items-center gap-3">
           <ThemeToggle />
           {checked && user ? (
-            <div className="flex items-center gap-2">
-              <span className="hidden text-sm text-gray-700 dark:text-gray-300 sm:inline">
+            <div className="flex items-center gap-4">
+              <span className="hidden text-sm font-medium text-gray-700 dark:text-gray-300 sm:inline">
                 {user.fullName ?? "You"}
               </span>
               <button
                 onClick={handleLogout}
-                className="rounded-md border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 hover:text-gray-900 dark:border-gray-750 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white focus:outline-none"
               >
                 Sign out
               </button>
             </div>
           ) : (
-            <Link
-              href="/signup"
-              className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
-            >
-              Get started
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/login"
+                className="text-xs font-semibold text-gray-600 transition hover:text-brand-600 dark:text-gray-400 dark:hover:text-brand-400"
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/login"
+                className="rounded-lg bg-brand-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-brand-500/10 transition hover:bg-brand-700 focus:outline-none"
+              >
+                Get started
+              </Link>
+            </div>
           )}
         </div>
       </div>

@@ -88,7 +88,7 @@ export default function AdminAuditLogPage() {
       try {
         const me = await fetch("/api/auth/me", { cache: "no-store" });
         if (me.status === 401) {
-          router.replace("/signup");
+          router.replace("/login");
           return;
         }
         const j = (await me.json()) as { user?: { role?: string } };

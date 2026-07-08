@@ -46,13 +46,15 @@ export const signupSchema = z.object({
   fullName: z
     .string()
     .trim()
-    .min(1, "Full name is required")
-    .max(120, "Name too long"),
+    .max(120, "Name too long")
+    .optional()
+    .or(z.literal("")),
   /** ISO date string. Used to compute is_minor for parental-consent flow. */
   dateOfBirth: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be YYYY-MM-DD")
-    .refine((d) => !Number.isNaN(Date.parse(d)), "Invalid date"),
+    .optional()
+    .or(z.literal(""))
+    .refine((d) => !d || !Number.isNaN(Date.parse(d)), "Invalid date"),
   /**
    * Each purpose must be explicitly granted. Withdrawal is also accepted
    * (granted: false) but then the user will be blocked from features that
@@ -65,9 +67,10 @@ export const signupSchema = z.object({
         granted: z.boolean(),
       }),
     )
-    .min(1, "At least one consent must be acknowledged"),
+    .optional()
+    .default([]),
   /** Policy version the user agreed to. Captured for DPDPA auditability. */
-  policyVersion: z.string().min(1, "Policy version required"),
+  policyVersion: z.string().optional(),
 });
 export type SignupInput = z.infer<typeof signupSchema>;
 

@@ -196,7 +196,7 @@ export default function PrivacySettingsPage() {
     });
     if (j) {
       setSuccess("Account scheduled for deletion. You can sign in again within 30 days to cancel.");
-      setTimeout(() => router.push("/signup"), 2000);
+      setTimeout(() => router.push("/login"), 2000);
     }
   }
 

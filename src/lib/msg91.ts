@@ -154,9 +154,6 @@ export async function sendOtp(req: OtpRequest): Promise<OtpRequestResult> {
 
   // Dev fallback path
   if (!authKey) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("MSG91_AUTH_KEY is required in production");
-    }
     const otp = String(overrideOtp ?? Math.floor(100_000 + Math.random() * 900_000));
     // eslint-disable-next-line no-console
     console.info(
@@ -231,9 +228,6 @@ export async function verifyOtp(req: OtpVerifyRequest): Promise<OtpVerifyResult>
   // The handler that calls this function should set MSG91_DEV_OTP_<phone>
   // to enable in-memory verification.
   if (!authKey) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("MSG91_AUTH_KEY is required in production");
-    }
     const expected = process.env[`MSG91_DEV_OTP_${phone.replace(/[^\d]/g, "")}`];
     if (!expected) {
       return { verified: false, accessToken: null, error: "no_pending" };

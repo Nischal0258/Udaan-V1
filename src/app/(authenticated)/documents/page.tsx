@@ -61,14 +61,14 @@ export default function DocumentsPage() {
       const r = await fetch("/api/auth/me");
       const json = (await r.json()) as { user?: { id: string } | null };
       if (!json.user) {
-        router.replace("/signup");
+        router.replace("/login");
         return;
       }
       setSignedIn(true);
       setAuthChecked(true);
       await refresh();
     })().catch(() => {
-      router.replace("/signup");
+      router.replace("/login");
     });
   }, [router]);
 

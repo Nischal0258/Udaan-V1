@@ -41,12 +41,24 @@ export default function DashboardPage() {
     return <p className="text-sm text-gray-600">Loading your dashboard...</p>;
   }
 
-  if (!data.onboardingCompleted) {
-    return <OnboardingCta />;
-  }
-
   return (
     <div className="space-y-8">
+      {!data.onboardingCompleted && (
+        <div className="mb-6 rounded-lg border border-brand-200 bg-brand-50 p-4 shadow-sm dark:border-brand-900/50 dark:bg-brand-900/10">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold text-brand-900 dark:text-brand-100">Finish your profile</h2>
+              <p className="text-sm text-brand-700 dark:text-brand-300">
+                Let us know a little about you so we can match you to the right opportunities.
+              </p>
+            </div>
+            <Link href="/onboarding" className="btn-primary whitespace-nowrap">
+              Set up profile
+            </Link>
+          </div>
+        </div>
+      )}
+
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Your dashboard</h1>
@@ -134,21 +146,6 @@ export default function DashboardPage() {
           </ul>
         </section>
       )}
-    </div>
-  );
-}
-
-function OnboardingCta() {
-  return (
-    <div className="card">
-      <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Welcome to Borderless</h1>
-      <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-        Let us know a little about you so we can match you to the right opportunities. It takes
-        about 2 minutes.
-      </p>
-      <Link href="/onboarding" className="btn-primary mt-4">
-        Start profile setup
-      </Link>
     </div>
   );
 }

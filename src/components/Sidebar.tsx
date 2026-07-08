@@ -16,7 +16,6 @@ export default function Sidebar() {
     { href: "/tax-ids", label: "Tax IDs" },
     { href: "/documents", label: "Documents" },
     { href: "/opportunities", label: "Opportunities" },
-    { href: "/mentor", label: "AI Mentor" },
   ];
   return (
     <nav

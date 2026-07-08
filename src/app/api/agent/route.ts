@@ -18,8 +18,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const requestSchema = z.object({
-  message: z.string().min(1).max(4000),
-  threadId: z.string().min(1).max(128).optional(),
+  message: z.string().min(1).max(10000),
+  threadId: z.string().min(1).max(1024).optional().nullable(),
   parentSessionId: z.string().uuid().optional().nullable(),
 });
 
@@ -48,8 +48,9 @@ export async function POST(req: NextRequest) {
   }
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) {
+    const errorDetails = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join(", ");
     return new Response(
-      JSON.stringify({ error: "invalid_request", issues: parsed.error.issues }),
+      JSON.stringify({ error: `invalid_request: ${errorDetails}` }),
       { status: 422, headers: { "content-type": "application/json" } },
     );
   }

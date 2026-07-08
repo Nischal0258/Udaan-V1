@@ -8,10 +8,18 @@
  * to /api/auth/signup.
  */
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { verifyOtpSchema } from "@/lib/schemas/auth";
 import { verifyOtp, OtpNetworkError } from "@/lib/msg91";
-import { issueOtpToken } from "@/lib/auth";
+import {
+  issueOtpToken,
+  findUserByPhone,
+  issueSessionCookie,
+  SESSION_COOKIE_NAME,
+  SESSION_TTL,
+} from "@/lib/auth";
 import { getRequestMeta } from "@/lib/request";
+import { getServiceClient } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,17 +52,60 @@ export async function POST(request: Request): Promise<NextResponse> {
       );
     }
 
-    const otpToken = issueOtpToken(parsed.data.phone);
-
-    // Audit the verification event (without recording the OTP itself).
     const meta = getRequestMeta();
-    // We log here even though userId is null at this point — the audit
-    // log's `metadata.phone` lets us correlate with the later signup.
-    // Note: writes to audit_log require a user_id, so we defer this until
-    // after signup (the `signup_completed` event covers the full flow).
+    const service = getServiceClient();
+    const existing = await findUserByPhone(service, parsed.data.phone);
+
+    if (existing) {
+      if (existing.is_deleted) {
+        return NextResponse.json(
+          {
+            error: "This account has been scheduled for deletion. Contact support to restore.",
+            code: "account_deleted",
+          },
+          { status: 403 },
+        );
+      }
+
+      const sessionToken = issueSessionCookie(existing.id, existing.role);
+      cookies().set(SESSION_COOKIE_NAME, sessionToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: SESSION_TTL,
+      });
+
+      // Audit the successful login
+      await service.from("audit_log").insert({
+        user_id: existing.id,
+        action: "login_success",
+        resource_type: "user",
+        resource_id: existing.id,
+        ip_address: meta.ipAddress ?? null,
+        user_agent: meta.userAgent ?? null,
+        metadata: {},
+      });
+
+      return NextResponse.json({
+        verified: true,
+        isNew: false,
+        user: {
+          id: existing.id,
+          role: existing.role,
+          fullName: existing.full_name,
+          phone: existing.phone,
+          isMinor: existing.is_minor,
+        },
+      });
+    }
+
+    // New user: return otpToken to complete profile setup/signup
+    const otpToken = issueOtpToken(parsed.data.phone);
 
     return NextResponse.json({
       verified: true,
+      isNew: true,
       otpToken,
       expiresInSeconds: 600,
       meta: { ipAddress: meta.ipAddress, userAgent: meta.userAgent },
@@ -69,3 +120,4 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 }
+

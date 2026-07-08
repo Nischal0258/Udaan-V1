@@ -196,8 +196,8 @@ export async function completeSignup(
   const { error: updateErr } = await service
     .from("users")
     .update({
-      full_name: input.fullName,
-      date_of_birth: input.dateOfBirth,
+      full_name: input.fullName || null,
+      date_of_birth: input.dateOfBirth || null,
       role,
     })
     .eq("id", userId);
@@ -214,16 +214,19 @@ export async function completeSignup(
     throw new AuthError(`Failed to create profile: ${profileErr.message}`, "profile_create_failed");
   }
 
-  // Record all consent decisions.
-  const consentIds = await recordConsentBatch(
-    userId,
-    input.consents.map((c) => ({ purpose: c.purpose, granted: c.granted })),
-    {
-      policyVersion: input.policyVersion,
-      ipAddress: meta.ipAddress,
-      userAgent: meta.userAgent,
-    },
-  );
+  // Record all consent decisions if provided.
+  let consentIds: string[] = [];
+  if (input.consents && input.consents.length > 0 && input.policyVersion) {
+    consentIds = await recordConsentBatch(
+      userId,
+      input.consents.map((c) => ({ purpose: c.purpose, granted: c.granted })),
+      {
+        policyVersion: input.policyVersion,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+      },
+    );
+  }
 
   // Audit log.
   await service.from("audit_log").insert({
