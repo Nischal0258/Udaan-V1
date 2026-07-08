@@ -16,10 +16,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   role            user_role NOT NULL DEFAULT 'student',
   full_name       text,
   date_of_birth   date,        -- used for age-gate (DPDPA: under-18 needs parental consent)
-  is_minor        boolean GENERATED ALWAYS AS (
-                    date_of_birth IS NOT NULL
-                    AND date_of_birth > (CURRENT_DATE - INTERVAL '18 years')
-                  ) STORED,
+  is_minor        boolean,
   created_at      timestamptz NOT NULL DEFAULT now(),
   updated_at      timestamptz NOT NULL DEFAULT now()
 );
@@ -27,7 +24,7 @@ CREATE TABLE IF NOT EXISTS public.users (
 CREATE INDEX IF NOT EXISTS users_role_idx ON public.users (role);
 CREATE INDEX IF NOT EXISTS users_phone_idx ON public.users (phone);
 
--- Auto-update updated_at
+-- Auto-update updated_at and is_minor
 CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS trigger AS $$
 BEGIN
@@ -35,6 +32,24 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+-- Auto-calculate is_minor when date_of_birth changes
+CREATE OR REPLACE FUNCTION public.update_is_minor()
+RETURNS trigger AS $$
+BEGIN
+  IF NEW.date_of_birth IS NOT NULL THEN
+    NEW.is_minor = NEW.date_of_birth > (CURRENT_DATE - INTERVAL '18 years');
+  ELSE
+    NEW.is_minor = NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS users_update_is_minor ON public.users;
+CREATE TRIGGER users_update_is_minor
+  BEFORE INSERT OR UPDATE OF date_of_birth ON public.users
+  FOR EACH ROW EXECUTE FUNCTION public.update_is_minor();
 
 DROP TRIGGER IF EXISTS users_set_updated_at ON public.users;
 CREATE TRIGGER users_set_updated_at

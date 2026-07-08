@@ -16,6 +16,26 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 -- case-insensitive text (used for email-like fields if added later)
 CREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA extensions;
 
+-- trigram search (for fuzzy text search)
+CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
+
+-- =====================================================================
+-- Grant schema permissions (required after dropping public schema!)
+-- =====================================================================
+
+-- Grant usage on public schema to Supabase roles
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+
+-- Grant default privileges so new tables get the right permissions automatically
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
+
+-- Grant explicit privileges on existing objects in public schema
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO anon, authenticated, service_role;
+
 -- =====================================================================
 -- Enum types
 -- =====================================================================
