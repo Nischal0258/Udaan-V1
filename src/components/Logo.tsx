@@ -20,7 +20,7 @@ export default function Logo({
     <Link
       href="/"
       className="inline-flex items-center gap-2 text-brand-700 dark:text-brand-300"
-      aria-label="Borderless Opportunities home"
+      aria-label="UDAAN home"
     >
       <svg
         width={size}

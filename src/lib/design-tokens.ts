@@ -1,5 +1,5 @@
 /**
- * Design tokens for Borderless Opportunities.
+ * Design tokens for UDAAN.
  *
  * The full token system is documented in docs/DESIGN-TOKENS.md. This module
  * exposes the same values as TypeScript constants so components and tests

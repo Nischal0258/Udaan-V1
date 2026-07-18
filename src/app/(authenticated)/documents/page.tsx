@@ -160,7 +160,7 @@ export default function DocumentsPage() {
         </h1>
         <div className="mt-6 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <p>
-            You are about to allow <strong>Borderless Opportunities</strong> to fetch
+            You are about to allow <strong>UDAAN</strong> to fetch
             your <strong>{selected.displayName}</strong> from Digilocker and store a
             verified copy for the purpose of verifying your profile.
           </p>

@@ -9,8 +9,8 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Terms of Service — Borderless Opportunities",
-  description: "Terms of using the Borderless Opportunities platform.",
+  title: "Terms of Service — UDAAN",
+  description: "Terms of using the UDAAN platform.",
 };
 
 export default function TermsPage() {
@@ -21,7 +21,7 @@ export default function TermsPage() {
 
       <h2>1. Acceptance</h2>
       <p>
-        By creating an account on Borderless Opportunities, you agree to these Terms of Service
+        By creating an account on UDAAN, you agree to these Terms of Service
         and to our <Link href="/privacy">Privacy Policy</Link>. If you do not agree, do not
         create an account. You must be at least 16 years old to use the platform; if you are
         between 16 and 18, you confirm that a parent or guardian has reviewed these terms.

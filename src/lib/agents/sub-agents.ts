@@ -427,7 +427,7 @@ export async function runSubAgent(
 export async function runComplianceGuard(
   ctx: SubAgentContext,
 ): Promise<SubAgentResult> {
-  const system = `You are the Compliance Guard for Borderless Opportunities, an Indian-student foreign opportunity platform.
+  const system = `You are the Compliance Guard for UDAAN, an Indian-student foreign opportunity platform.
 
 You help users with:
 - Privacy Policy and Terms questions
@@ -448,7 +448,7 @@ Keep responses brief (under 250 words) and link to /privacy and /terms where rel
 export async function runMentor(
   ctx: SubAgentContext,
 ): Promise<SubAgentResult> {
-  const system = `You are the AI Mentor for Borderless Opportunities, an Indian-student foreign opportunity platform.
+  const system = `You are the AI Mentor for UDAAN, an Indian-student foreign opportunity platform.
 
 You help students with:
 - Career planning (which country / program to choose)
@@ -470,7 +470,7 @@ Constraints:
 export async function runOpportunityResearcher(
   ctx: SubAgentContext,
 ): Promise<SubAgentResult> {
-  const system = `You are the Opportunity Researcher for Borderless Opportunities.
+  const system = `You are the Opportunity Researcher for UDAAN.
 
 Your only job is to find and rank opportunities that match the user's request. The RAG module has already retrieved a relevant set; your task is to:
 - Pick the 3-5 most relevant opportunities from the retrieved block
@@ -485,7 +485,7 @@ Your only job is to find and rank opportunities that match the user's request. T
 export async function runMatcher(
   ctx: SubAgentContext,
 ): Promise<SubAgentResult> {
-  const system = `You are the Matcher for Borderless Opportunities.
+  const system = `You are the Matcher for UDAAN.
 
 You help students manage their applications and suggest new opportunities. You can:
 - List the student's existing applications

@@ -61,7 +61,7 @@ export default function Footer() {
           </div>
         </div>
         <p className="mt-12 text-xs text-gray-500 dark:text-gray-500">
-          &copy; {new Date().getFullYear()} Borderless Opportunities. Built for portfolio
+          &copy; {new Date().getFullYear()} UDAAN. Built for portfolio
           and academic evaluation. Not affiliated with any government.
         </p>
       </div>
