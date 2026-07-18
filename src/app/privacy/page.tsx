@@ -11,7 +11,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Privacy Policy — Borderless Opportunities",
+  title: "Privacy Policy — UDAAN",
   description:
     "How we collect, store, share, and protect your personal data. DPDPA 2023 compliant.",
 };
@@ -24,7 +24,7 @@ export default function PrivacyPolicyPage() {
 
       <h2>1. Who we are</h2>
       <p>
-        We are <strong>Borderless Opportunities</strong>, a platform that helps Indian students
+        We are <strong>UDAAN</strong>, a platform that helps Indian students
         discover and apply to study, work, scholarship, and professional opportunities abroad.
         This Privacy Policy explains what personal data we collect, why we collect it, how we
         store it, who we share it with, and how you can exercise your rights.

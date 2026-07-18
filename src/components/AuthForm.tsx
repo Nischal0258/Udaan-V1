@@ -246,21 +246,11 @@ export default function AuthForm() {
                       onChange={(e) => setCountryCode(e.target.value)}
                       className="h-full rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 py-2.5 pl-3 pr-8 text-sm text-gray-500 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400"
                     >
-                      <option value="+91">ðŸ‡®ðŸ‡³ +91</option>
-                      <option value="+1">ðŸ‡ºðŸ‡¸ +1</option>
-                      <option value="+44">ðŸ‡¬ðŸ‡§ +44</option>
-                      <option value="+61">ðŸ‡¦ðŸ‡º +61</option>
-                      <option value="+65">ðŸ‡¸ðŸ‡¬ +65</option>
-                      <option value="+971">ðŸ‡¦ðŸ‡ª +971</option>
-                      <option value="+49">ðŸ‡©ðŸ‡ª +49</option>
-                      <option value="+33">ðŸ‡«ðŸ‡· +33</option>
-                      <option value="+81">ðŸ‡¯ðŸ‡µ +81</option>
-                      <option value="+82">ðŸ‡°ðŸ‡· +82</option>
-                      <option value="+86">ðŸ‡¨ðŸ‡³ +86</option>
-                      <option value="+60">ðŸ‡²ðŸ‡¾ +60</option>
-                      <option value="+64">ðŸ‡³ðŸ‡¿ +64</option>
-                      <option value="+41">ðŸ‡¨ðŸ‡­ +41</option>
-                      <option value="+46">ðŸ‡¸ðŸ‡ª +46</option>
+                      <option value="+91">🇮🇳 +91</option>
+                      <option value="+1">🇺🇸 +1</option>
+                      <option value="+44">🇬🇧 +44</option>
+                      <option value="+41">🇨🇭 +41</option>
+                      <option value="+46">🇸🇪 +46</option>
                     </select>
                   </div>
                   <input
@@ -371,7 +361,7 @@ export default function AuthForm() {
               </h3>
               <p className="text-sm text-gray-550 dark:text-gray-400">
                 {isNewUser
-                  ? "Welcome to Borderless Opportunities. Redirecting to your dashboard..."
+                  ? "Welcome to UDAAN. Redirecting to your dashboard..."
                   : "Successfully signed in. Redirecting to your dashboard..."}
               </p>
               <Link

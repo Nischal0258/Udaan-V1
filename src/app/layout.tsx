@@ -4,8 +4,8 @@ import AppShell from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: {
-    default: "Borderless Opportunities",
-    template: "%s | Borderless Opportunities",
+    default: "UDAAN",
+    template: "%s | UDAAN",
   },
   description:
     "Discover study, work, and professional opportunities abroad. AI-mentored, India-focused.",
@@ -16,13 +16,13 @@ export const metadata: Metadata = {
     "Indian students",
     "MS programs",
   ],
-  authors: [{ name: "Borderless Opportunities" }],
+  authors: [{ name: "UDAAN" }],
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: "https://borderless.example",
-    siteName: "Borderless Opportunities",
-    title: "Borderless Opportunities",
+    siteName: "UDAAN",
+    title: "UDAAN",
     description:
       "Discover study, work, and professional opportunities abroad. AI-mentored, India-focused.",
   },
