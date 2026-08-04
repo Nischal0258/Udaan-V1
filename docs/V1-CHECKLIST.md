@@ -1,6 +1,6 @@
 # V1 Work Package Tracker
 
-**Project**: Indian Student Foreign Opportunity Discovery Platform
+**Project**: Indian Student Universal Opportunity Platform
 **Version**: 1 (Web)
 **Start Date**: Pending user "Go"
 **Owner**: Solo developer

@@ -9,13 +9,8 @@
  * records consent, persists the document, and returns a redacted view.
  */
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { fetchDigilockerDocSchema } from "@/lib/schemas/digilocker";
-import {
-  SESSION_COOKIE_NAME,
-  verifySessionCookie,
-  AuthError,
-} from "@/lib/auth";
+import { AuthError } from "@/lib/auth";
 import {
   fetchDocumentFromDigilocker,
   exchangeCodeForToken,
@@ -25,13 +20,15 @@ import {
 } from "@/lib/digilocker";
 import { persistDigilockerDocument, DigilockerStoreError } from "@/lib/digilocker-store";
 import { getRequestMeta } from "@/lib/request";
+import { createClient } from "@/utils/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const session = verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value);
-  if (!session) {
+  const supabase = await createClient();
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -69,7 +66,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
 
     const result = await persistDigilockerDocument({
-      userId: session.userId,
+      userId: authUser.id,
       docUri: fetched.docUri,
       docType: fetched.docType,
       issuer: fetched.issuer,

@@ -1,6 +1,6 @@
 # Borderless Opportunities
 
-> A full-stack web platform helping Indian students discover study, work, scholarship, and professional opportunities in foreign countries. Powered by a multi-agent AI system.
+> A full-stack web platform helping Indian students discover study, work, scholarship, and professional opportunities universally—both at home in India and abroad. Powered by a multi-agent AI system.
 
 **Status**: All 12 of 12 Work Packages complete. The first production release of the platform is feature-complete. See [`docs/V1-CHECKLIST.md`](docs/V1-CHECKLIST.md) for the per-package status and [`docs/DPDPA-AUDIT.md`](docs/DPDPA-AUDIT.md) for the compliance audit.
 
@@ -10,7 +10,7 @@
 
 Indian students often struggle to discover credible foreign opportunities (MS programs, scholarships, internships, work programs) in one place. Borderless Opportunities aggregates these into a single, AI-mentored experience. A central multi-agent AI system acts as a personal career mentor, with sub-agents handling matching, opportunity research, document verification, and compliance.
 
-**Built for**: Indian students exploring opportunities in the US, UK, EU, and other Asian countries.
+**Built for**: Indian students exploring opportunities within India as well as in the US, UK, EU, and other Asian countries.
 
 ---
 

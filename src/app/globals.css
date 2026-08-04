@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -133,6 +131,24 @@
   }
   .label {
     @apply block text-sm font-medium text-gray-700 dark:text-gray-300;
+  }
+
+  @keyframes blurFadeUp {
+    from {
+      opacity: 0;
+      filter: blur(20px);
+      transform: translateY(40px);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+      transform: translateY(0);
+    }
+  }
+
+  .animate-blur-fade-up {
+    opacity: 0;
+    animation: blurFadeUp 1s ease-out forwards;
   }
 }
 

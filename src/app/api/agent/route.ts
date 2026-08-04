@@ -11,7 +11,7 @@
  */
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { verifySessionCookie } from "@/lib/auth";
+import { createClient } from "@/utils/supabase/server";
 import { runTurnStream, type SupervisorEvent } from "@/lib/agents/supervisor";
 
 export const runtime = "nodejs";
@@ -28,9 +28,10 @@ function sseData(event: SupervisorEvent): string {
 }
 
 export async function POST(req: NextRequest) {
-  const cookie = req.cookies.get("bo_session")?.value;
-  const session = verifySessionCookie(cookie);
-  if (!session) {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  if (!user) {
     return new Response(JSON.stringify({ error: "unauthorized" }), {
       status: 401,
       headers: { "content-type": "application/json" },
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const threadId = parsed.data.threadId ?? `thread-${session.userId}-${Date.now()}`;
+  const threadId = parsed.data.threadId ?? `thread-${user.id}-${Date.now()}`;
   const ip = req.headers.get("x-forwarded-for") ?? null;
   const ua = req.headers.get("user-agent") ?? null;
 
@@ -64,7 +65,7 @@ export async function POST(req: NextRequest) {
     async start(controller) {
       try {
         for await (const event of runTurnStream({
-          userId: session.userId,
+          userId: user.id,
           threadId,
           userMessage: parsed.data.message,
           parentSessionId: parsed.data.parentSessionId ?? null,

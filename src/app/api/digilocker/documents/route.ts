@@ -7,16 +7,17 @@
  * active documents only. Pass ?includeRevoked=1 to include revoked entries.
  */
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { SESSION_COOKIE_NAME, verifySessionCookie, AuthError } from "@/lib/auth";
+import { AuthError } from "@/lib/auth";
 import { listUserDigilockerDocuments, DigilockerStoreError } from "@/lib/digilocker-store";
+import { createClient } from "@/utils/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<NextResponse> {
-  const session = verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value);
-  if (!session) {
+  const supabase = await createClient();
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -24,7 +25,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const includeRevoked = url.searchParams.get("includeRevoked") === "1";
 
   try {
-    const documents = await listUserDigilockerDocuments(session.userId, {
+    const documents = await listUserDigilockerDocuments(authUser.id, {
       includeRevoked,
     });
     return NextResponse.json({ documents });

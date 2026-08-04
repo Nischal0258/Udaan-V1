@@ -8,13 +8,13 @@
  * record, and a fresh `consent_withdrawn` row are preserved for audit.
  */
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { revokeDigilockerDocSchema } from "@/lib/schemas/digilocker";
-import { SESSION_COOKIE_NAME, verifySessionCookie, AuthError } from "@/lib/auth";
+import { AuthError } from "@/lib/auth";
 import {
   revokeDigilockerDocument,
   DigilockerStoreError,
 } from "@/lib/digilocker-store";
+import { createClient } from "@/utils/supabase/server";
 import { getRequestMeta } from "@/lib/request";
 
 export const runtime = "nodejs";
@@ -22,14 +22,15 @@ export const dynamic = "force-dynamic";
 
 export async function DELETE(
   request: Request,
-  context: { params: { id: string } },
+  { params }: { params: { id: string } },
 ): Promise<NextResponse> {
-  const session = verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value);
-  if (!session) {
+  const supabase = await createClient();
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const docId = context.params.id;
+  const docId = params.id;
   if (!docId) {
     return NextResponse.json({ error: "Missing document id" }, { status: 400 });
   }
@@ -51,7 +52,7 @@ export async function DELETE(
   const meta = getRequestMeta();
   try {
     const result = await revokeDigilockerDocument({
-      userId: session.userId,
+      userId: authUser.id,
       documentId: docId,
       note: parsed.data.note,
       ipAddress: meta.ipAddress,

@@ -55,17 +55,19 @@ export default function MePage() {
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Edit your profile</h1>
-      <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-        Changes are saved with a single click. Each save is recorded in your audit log.
-      </p>
+    <div className="flex flex-col h-full text-white space-y-6">
+      <div>
+        <h1 className="font-sans font-extrabold text-4xl md:text-6xl tracking-tight mb-2 text-white">Edit Profile</h1>
+        <p className="mt-2 text-sm text-white/60 font-light">
+          Changes are saved with a single click. Each save is recorded in your audit log.
+        </p>
+      </div>
 
       {error && (
-        <div className="mt-6 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400">{error}</div>
       )}
 
-      <div className="mt-6 card space-y-4">
+      <div className="flex-1 space-y-6 bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-md overflow-y-auto custom-scrollbar">
         <Field
           label="Current education level"
           value={form.currentEducationLevel ?? ""}
@@ -76,7 +78,7 @@ export default function MePage() {
           value={form.currentInstitution ?? ""}
           onChange={(v) => setForm({ ...form, currentInstitution: v || null })}
         />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-4">
           <Field
             label="Graduation year"
             value={form.graduationYear?.toString() ?? ""}
@@ -104,12 +106,12 @@ export default function MePage() {
           }
         />
         <div>
-          <label className="label" htmlFor="intendedProgramType">
+          <label className="block text-sm font-medium text-white/80 mb-2" htmlFor="intendedProgramType">
             Intended program type
           </label>
           <select
             id="intendedProgramType"
-            className="input mt-1"
+            className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-3 text-sm text-white outline-none focus:border-white/30 focus:ring-1 focus:ring-white/30 transition-all appearance-none"
             value={form.intendedProgramType ?? ""}
             onChange={(e) =>
               setForm({
@@ -118,18 +120,18 @@ export default function MePage() {
               })
             }
           >
-            <option value="">None</option>
-            <option value="undergraduate">Undergraduate</option>
-            <option value="masters">Masters</option>
-            <option value="mba">MBA</option>
-            <option value="phd">PhD</option>
-            <option value="professional">Professional</option>
-            <option value="scholarship">Scholarship</option>
-            <option value="internship">Internship</option>
-            <option value="other">Other</option>
+            <option value="" className="bg-slate-900">None</option>
+            <option value="undergraduate" className="bg-slate-900">Undergraduate</option>
+            <option value="masters" className="bg-slate-900">Masters</option>
+            <option value="mba" className="bg-slate-900">MBA</option>
+            <option value="phd" className="bg-slate-900">PhD</option>
+            <option value="professional" className="bg-slate-900">Professional</option>
+            <option value="scholarship" className="bg-slate-900">Scholarship</option>
+            <option value="internship" className="bg-slate-900">Internship</option>
+            <option value="other" className="bg-slate-900">Other</option>
           </select>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-4">
           <Field
             label="Annual budget (INR)"
             value={form.budgetInr?.toString() ?? ""}
@@ -143,25 +145,26 @@ export default function MePage() {
           />
         </div>
         <div>
-          <label className="label" htmlFor="bio">
+          <label className="block text-sm font-medium text-white/80 mb-2" htmlFor="bio">
             Short bio (optional)
           </label>
           <textarea
             id="bio"
-            className="input mt-1 min-h-[100px]"
+            className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-3 text-sm text-white placeholder-white/30 outline-none focus:border-white/30 focus:ring-1 focus:ring-white/30 transition-all min-h-[120px]"
             value={form.bio ?? ""}
             onChange={(e) => setForm({ ...form, bio: e.target.value || null })}
           />
         </div>
       </div>
 
-      <div className="mt-6 flex items-center justify-between">
-        <button onClick={save} disabled={saving} className="btn-primary">
+      <div className="flex items-center justify-between pt-6 pb-16 border-t border-white/10 mt-6">
+        <button 
+          onClick={save} 
+          disabled={saving} 
+          className="flex items-center justify-center rounded-full bg-white text-black px-8 py-3.5 text-sm font-bold transition-all hover:bg-gray-200 disabled:opacity-50 shadow-[0_0_20px_rgba(255,255,255,0.2)] hover:shadow-[0_0_30px_rgba(255,255,255,0.4)]"
+        >
           {saving ? "Saving..." : "Save changes"}
         </button>
-        <a href="/dashboard" className="text-sm text-gray-500 hover:text-gray-700">
-          Back to dashboard
-        </a>
       </div>
     </div>
   );
@@ -181,12 +184,12 @@ function Field({
   const id = label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   return (
     <div>
-      <label className="label" htmlFor={id}>
+      <label className="block text-sm font-medium text-white/80 mb-2" htmlFor={id}>
         {label}
       </label>
       <input
         id={id}
-        className="input mt-1"
+        className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-3 text-sm text-white placeholder-white/30 outline-none focus:border-white/30 focus:ring-1 focus:ring-white/30 transition-all"
         inputMode={inputMode}
         value={value}
         onChange={(e) => onChange(e.target.value)}

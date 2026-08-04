@@ -127,10 +127,54 @@ export async function completeOnboarding(
   input: OnboardingInput,
 ): Promise<Profile> {
   const client = getServiceClient();
-  const { data, error } = await client
+  
+  // 1. Try full upsert payload
+  const fullPayload: Record<string, unknown> = {
+    user_id: ctx.userId,
+    target_countries: input.targetCountries,
+    intended_program_type: input.intendedProgramType,
+    budget_inr: input.budgetInr,
+    current_education_level: input.currentEducationLevel,
+    current_institution: input.currentInstitution,
+    graduation_year: input.graduationYear,
+    gpa: input.gpa,
+    primary_goal: input.primary_goal,
+    fields_of_interest: input.fields_of_interest,
+    preferred_locations: input.preferred_locations,
+    expected_salary: input.expected_salary,
+    expected_salary_currency: input.expected_salary_currency,
+    english_test: input.englishTest,
+    preferred_intake: input.preferredIntake,
+    work_experience_years: 0,
+    onboarding_completed: true,
+  };
+
+  let { data, error } = await client
     .from("profiles")
-    .upsert(
-      {
+    .upsert(fullPayload, { onConflict: "user_id" })
+    .select("*")
+    .single();
+
+  // 2. If Supabase fails due to schema cache/missing expected_salary column, try without salary fields
+  if (error) {
+    console.warn("[onboarding] Primary upsert failed, retrying without expected_salary fields:", error.message);
+    const payloadNoSalary: Record<string, unknown> = { ...fullPayload };
+    delete payloadNoSalary.expected_salary;
+    delete payloadNoSalary.expected_salary_currency;
+
+    const res1 = await client
+      .from("profiles")
+      .upsert(payloadNoSalary, { onConflict: "user_id" })
+      .select("*")
+      .single();
+
+    if (!res1.error && res1.data) {
+      data = res1.data;
+      error = null;
+    } else {
+      // 3. Fallback to core fields only
+      console.warn("[onboarding] Second upsert failed, retrying with core fields:", res1.error?.message);
+      const corePayload: Record<string, unknown> = {
         user_id: ctx.userId,
         target_countries: input.targetCountries,
         intended_program_type: input.intendedProgramType,
@@ -143,11 +187,17 @@ export async function completeOnboarding(
         preferred_intake: input.preferredIntake,
         work_experience_years: 0,
         onboarding_completed: true,
-      },
-      { onConflict: "user_id" },
-    )
-    .select("*")
-    .single();
+      };
+      const res2 = await client
+        .from("profiles")
+        .upsert(corePayload, { onConflict: "user_id" })
+        .select("*")
+        .single();
+      data = res2.data;
+      error = res2.error;
+    }
+  }
+
   if (error || !data) {
     throw new ProfileStoreError(
       `Failed to complete onboarding: ${error?.message ?? "no row returned"}`,
@@ -206,6 +256,26 @@ function buildPatch(input: ProfileUpdateInput): Partial<Profile> {
   }
   if (input.avatarUrl !== undefined) {
     patch.avatar_url = input.avatarUrl;
+  }
+  if (input.primary_goal !== undefined) {
+    // @ts-expect-error dynamic schema extension
+    patch.primary_goal = input.primary_goal;
+  }
+  if (input.fields_of_interest !== undefined) {
+    // @ts-expect-error dynamic schema extension
+    patch.fields_of_interest = input.fields_of_interest;
+  }
+  if (input.preferred_locations !== undefined) {
+    // @ts-expect-error dynamic schema extension
+    patch.preferred_locations = input.preferred_locations;
+  }
+  if (input.expected_salary !== undefined) {
+    // @ts-expect-error dynamic schema extension
+    patch.expected_salary = input.expected_salary;
+  }
+  if (input.expected_salary_currency !== undefined) {
+    // @ts-expect-error dynamic schema extension
+    patch.expected_salary_currency = input.expected_salary_currency;
   }
   return patch;
 }

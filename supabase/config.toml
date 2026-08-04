@@ -30,7 +30,7 @@ enabled = true
 port = 54323
 api_url = "http://127.0.0.1:54321"
 
-[inbucket]
+[local_smtp]
 enabled = true
 port = 54324
 
@@ -46,13 +46,6 @@ jwt_expiry = 3600
 enable_signup = true
 enable_anonymous_sign_ins = false
 enable_manual_linking = false
-
-[auth.phone]
-enable_signup = true
-enable_login = true
-# Phone OTP is sent via MSG91 in production. In local dev, InBucket (port 54324)
-# captures the OTP for inspection.
-test_phone = "5555555555"
 
 [edge_runtime]
 enabled = false

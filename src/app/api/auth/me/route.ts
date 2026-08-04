@@ -6,19 +6,20 @@
  * or the "Dashboard" CTA.
  */
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { SESSION_COOKIE_NAME, verifySessionCookie, findUserById } from "@/lib/auth";
+import { findUserById } from "@/lib/auth";
 import { getServiceClient } from "@/lib/db";
+import { createClient } from "@/utils/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<NextResponse> {
-  const session = verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value);
-  if (!session) {
+  const supabase = await createClient();
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) {
     return NextResponse.json({ user: null }, { status: 200 });
   }
-  const user = await findUserById(getServiceClient(), session.userId);
+  const user = await findUserById(getServiceClient(), authUser.id);
   if (!user) {
     return NextResponse.json({ user: null }, { status: 200 });
   }

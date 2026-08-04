@@ -10,8 +10,7 @@
  * the new payload (i.e. the user can re-run the wizard to fix mistakes).
  */
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { SESSION_COOKIE_NAME, verifySessionCookie, AuthError } from "@/lib/auth";
+import { createClient } from "@/utils/supabase/server";
 import { completeOnboarding, ProfileStoreError } from "@/lib/profile-store";
 import { onboardingSchema } from "@/lib/schemas/profile";
 import { getRequestMeta } from "@/lib/request";
@@ -20,8 +19,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const session = verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value);
-  if (!session) {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   let body: unknown;
@@ -41,7 +41,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     const profile = await completeOnboarding(
       {
-        userId: session.userId,
+        userId: user.id,
         ipAddress: meta.ipAddress,
         userAgent: meta.userAgent,
       },
@@ -51,9 +51,6 @@ export async function POST(request: Request): Promise<NextResponse> {
   } catch (err) {
     if (err instanceof ProfileStoreError) {
       return NextResponse.json({ error: err.message }, { status: 500 });
-    }
-    if (err instanceof AuthError) {
-      return NextResponse.json({ error: err.message, code: err.code }, { status: 401 });
     }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Internal error" },

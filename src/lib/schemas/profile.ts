@@ -31,6 +31,12 @@ export type EnglishTestInput = z.infer<typeof englishTestSchema>;
 /** The non-empty partial form used by PUT /api/profile and the /me editor. */
 export const profileUpdateSchema = z
   .object({
+    primary_goal: z.enum(["study_india", "study_abroad", "work_india", "work_abroad"]).nullable().default(null),
+    fields_of_interest: z.array(z.string()).max(10).default([]),
+    preferred_locations: z.array(z.string()).max(10).default([]),
+    expected_salary: z.number().min(0).max(100_000_000).nullable().default(null),
+    expected_salary_currency: z.string().nullable().default(null),
+    entrance_exams: z.array(z.string()).max(20).default([]),
     targetCountries: z.array(countryCodeSchema).max(20).default([]),
     intendedProgramType: z
       .enum([
@@ -67,7 +73,13 @@ export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
 
 /** The onboarding-completion form: the minimum the wizard must collect. */
 export const onboardingSchema = z.object({
-  targetCountries: z.array(countryCodeSchema).min(1, "Pick at least one country").max(20),
+  primary_goal: z.enum(["study_india", "study_abroad", "work_india", "work_abroad"]),
+  fields_of_interest: z.array(z.string()).min(1, "Pick at least one field of interest").max(10),
+  preferred_locations: z.array(z.string()).max(10).default([]),
+  expected_salary: z.number().min(0).max(100_000_000).nullable().default(null),
+  expected_salary_currency: z.string().nullable().default(null),
+  entrance_exams: z.array(z.string()).max(20).default([]),
+  targetCountries: z.array(countryCodeSchema).max(20).default([]),
   intendedProgramType: z.enum([
     "undergraduate",
     "masters",
@@ -78,12 +90,12 @@ export const onboardingSchema = z.object({
     "internship",
     "other",
   ]),
-  budgetInr: z.number().min(0).max(100_000_000).nullable(),
+  budgetInr: z.number().min(0).max(100_000_000).nullable().default(null),
   currentEducationLevel: z.string().min(1).max(120),
   currentInstitution: z.string().min(1).max(180),
   graduationYear: z.number().int().min(1990).max(2100).nullable(),
   gpa: z.number().min(0).max(10).nullable(),
-  englishTest: englishTestSchema.nullable(),
-  preferredIntake: z.string().min(1).max(60),
+  englishTest: englishTestSchema.nullable().default(null),
+  preferredIntake: z.string().max(60).nullable().default(null),
 });
 export type OnboardingInput = z.infer<typeof onboardingSchema>;

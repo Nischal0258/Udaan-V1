@@ -1,24 +1,15 @@
 "use client";
-/**
- * Digilocker document management page.
- *
- * Flow:
- *   1. Show a list of currently-linked documents (redacted view).
- *   2. "Link a new document" opens the consent screen.
- *   3. Consent screen explains what is pulled, why, and asks for confirmation
- *      with a per-purpose reason.
- *   4. On confirm, calls POST /api/digilocker/fetch with the chosen docUri +
- *      docType + purpose + policyVersion. The route handles the actual fetch
- *      + consent write + persist.
- *   5. Each linked document has a "Revoke" button that calls DELETE.
- */
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { Plus, X, ShieldCheck, FileText } from "lucide-react";
 import {
-  DIGILOCKER_DOC_TYPES,
   type DigilockerDocSummary,
   type DigilockerDocType,
 } from "@/lib/schemas/digilocker";
+import { useLiquidGlass } from "@/hooks/use-liquid-glass";
+import { cn } from "@/lib/utils";
 
 type Stage = "list" | "consent" | "fetching" | "error";
 
@@ -26,21 +17,25 @@ const SANDBOX_AVAILABLE: Array<{
   docUri: string;
   docType: DigilockerDocType;
   displayName: string;
+  color: string;
 }> = [
   {
     docUri: "in.gov.uidai-AADHAAR-DEMO-0000-0000",
     docType: "aadhaar",
     displayName: "Aadhaar Card",
+    color: "from-blue-500/20 to-blue-900/40",
   },
   {
     docUri: "in.gov.incometax-PAN-DEMO-AAAA-0000A",
     docType: "pan",
     displayName: "PAN Card",
+    color: "from-orange-500/20 to-orange-900/40",
   },
   {
     docUri: "in.gov.cbse-MARKSHEET-10TH-DEMO-0001",
     docType: "marksheet_10th",
     displayName: "10th Marksheet",
+    color: "from-emerald-500/20 to-emerald-900/40",
   },
 ];
 
@@ -146,148 +141,224 @@ export default function DocumentsPage() {
 
   if (!authChecked || !signedIn) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16">
-        <p className="text-sm text-gray-600">Checking your session...</p>
-      </main>
+      <div className="flex h-full w-full flex-col justify-center items-center">
+        <p className="text-sm text-gray-400 animate-pulse">Checking your session...</p>
+      </div>
     );
   }
 
-  if (stage === "consent" && selected) {
+  if ((stage === "consent" || stage === "fetching") && selected) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-12">
-        <h1 className="text-2xl font-semibold text-gray-900">
-          Consent to link {selected.displayName}
-        </h1>
-        <div className="mt-6 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <p>
-            You are about to allow <strong>UDAAN</strong> to fetch
-            your <strong>{selected.displayName}</strong> from Digilocker and store a
-            verified copy for the purpose of verifying your profile.
-          </p>
-          <p className="mt-3">
-            Your data is encrypted at rest, scoped to your account, and can be
-            revoked at any time. Revocation deletes the stored document; the
-            consent record itself is retained for legal proof of your decision.
-          </p>
-        </div>
+      <div className="flex flex-col h-full max-w-2xl mx-auto py-12">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-[2rem] bg-black/40 backdrop-blur-3xl border border-white/10 p-8 shadow-2xl relative overflow-hidden"
+        >
+          <div className={`absolute inset-0 bg-gradient-to-br ${selected.color} opacity-20 pointer-events-none`} />
+          
+          <div className="relative z-10">
+            <h1 className="font-sans font-extrabold text-3xl tracking-tight mb-2 text-white">
+              Link {selected.displayName}
+            </h1>
+            <div className="mt-6 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-5 text-sm text-amber-200">
+              <p>
+                You are about to allow <strong>UDAAN</strong> to fetch
+                your <strong>{selected.displayName}</strong> from Digilocker and store a
+                verified copy for the purpose of verifying your profile.
+              </p>
+              <p className="mt-3 text-amber-200/80">
+                Your data is encrypted at rest, scoped to your account, and can be
+                revoked at any time. Revocation deletes the stored document; the
+                consent record itself is retained for legal proof of your decision.
+              </p>
+            </div>
 
-        <label className="mt-6 block text-sm font-medium text-gray-700">
-          Purpose
-          <input
-            type="text"
-            value={purpose}
-            onChange={(e) => setPurpose(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-            required
-          />
-        </label>
+            <label className="mt-8 block text-sm font-medium text-gray-300">
+              Purpose
+              <input
+                type="text"
+                value={purpose}
+                onChange={(e) => setPurpose(e.target.value)}
+                className="mt-2 w-full rounded-2xl border border-white/10 bg-black/40 px-4 py-4 text-sm text-white placeholder-gray-500 focus:border-white/30 focus:outline-none transition-colors backdrop-blur-xl shadow-inner"
+                required
+              />
+            </label>
 
-        {error && (
-          <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {error}
+            {error && (
+              <div className="mt-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400">
+                {error}
+              </div>
+            )}
+
+            <div className="mt-8 flex gap-4">
+              <button
+                onClick={confirmFetch}
+                disabled={purpose.trim().length < 3 || stage === "fetching"}
+                className="flex-1 rounded-full bg-white px-6 py-4 text-sm font-bold text-black hover:bg-gray-200 disabled:opacity-50 transition-colors shadow-lg shadow-white/10 flex items-center justify-center"
+              >
+                {stage === "fetching" ? "Linking..." : "Confirm and Link"}
+              </button>
+              <button
+                onClick={() => {
+                  setSelected(null);
+                  setStage("list");
+                }}
+                className="rounded-full border border-white/10 bg-white/5 px-6 py-4 text-sm font-bold text-white hover:bg-white/10 transition-colors flex items-center justify-center aspect-square"
+              >
+                <X size={20} />
+              </button>
+            </div>
           </div>
-        )}
-
-        <div className="mt-8 flex gap-3">
-          <button
-            onClick={confirmFetch}
-            disabled={purpose.trim().length < 3}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
-          >
-            Confirm and link
-          </button>
-          <button
-            onClick={() => {
-              setSelected(null);
-              setStage("list");
-            }}
-            className="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-          >
-            Cancel
-          </button>
-        </div>
-      </main>
+        </motion.div>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <h1 className="text-2xl font-semibold text-gray-900">Linked documents</h1>
-      <p className="mt-2 text-sm text-gray-600">
-        Verified copies of your identity and academic documents, pulled from
-        Digilocker with your consent. Revoke at any time.
-      </p>
+    <div className="flex flex-col h-full space-y-12">
+      <header>
+        <motion.h1 
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="font-sans font-extrabold text-4xl md:text-5xl tracking-tight mb-2 text-white"
+        >
+          Digital Wallet
+        </motion.h1>
+        <motion.p 
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="text-sm text-gray-400 max-w-xl"
+        >
+          Verified copies of your identity and academic documents, pulled securely from Digilocker.
+        </motion.p>
+      </header>
 
       {error && (
-        <div className="mt-6 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400">
           {error}
         </div>
       )}
 
-      <section className="mt-8">
-        <h2 className="text-base font-semibold text-gray-900">Currently linked</h2>
+      {/* Linked Documents Grid */}
+      <section>
+        <h2 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
+          <ShieldCheck size={20} className="text-green-400" />
+          Active Documents
+        </h2>
+        
         {documents.length === 0 ? (
-          <p className="mt-3 text-sm text-gray-500">No documents linked yet.</p>
+          <div className="w-full rounded-[2rem] border border-white/10 bg-black/40 backdrop-blur-3xl p-12 text-center shadow-2xl">
+            <div className="w-16 h-16 mx-auto bg-white/5 rounded-full flex items-center justify-center border border-white/10 mb-4">
+              <FileText size={24} className="text-gray-400" />
+            </div>
+            <p className="text-gray-400 text-sm">Your digital wallet is currently empty.</p>
+          </div>
         ) : (
-          <ul className="mt-3 divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
-            {documents.map((d) => (
-              <li key={d.id} className="flex items-center justify-between px-4 py-3 text-sm">
-                <div>
-                  <p className="font-medium text-gray-900">
-                    {labelForType(d.docType)}
-                    {d.redacted.maskedId ? (
-                      <span className="ml-2 text-gray-500">({d.redacted.maskedId})</span>
-                    ) : null}
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    Issuer: {d.issuer ?? "Unknown"} — fetched {new Date(d.fetchedAt).toLocaleDateString()}
-                  </p>
-                  {d.redacted.name && (
-                    <p className="text-xs text-gray-500">Name on doc: {d.redacted.name}</p>
-                  )}
-                </div>
-                <button
-                  onClick={() => revoke(d.id)}
-                  className="rounded-md border border-red-300 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
-                >
-                  Revoke
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <AnimatePresence>
+              {documents.map((d, index) => {
+                const config = SANDBOX_AVAILABLE.find(s => s.docType === d.docType) || SANDBOX_AVAILABLE[0];
+                return (
+                  <WalletCard 
+                    key={d.id} 
+                    doc={d} 
+                    config={config} 
+                    onRevoke={() => revoke(d.id)} 
+                    index={index}
+                  />
+                );
+              })}
+            </AnimatePresence>
+          </div>
         )}
       </section>
 
-      <section className="mt-12">
-        <h2 className="text-base font-semibold text-gray-900">Link a new document</h2>
-        <p className="mt-1 text-xs text-gray-500">
-          Dev sandbox: only the synthetic documents below are available. In
-          production, this list is dynamic from Digilocker.
+      {/* Available to Link */}
+      <section className="pt-8 border-t border-white/10">
+        <h2 className="text-lg font-bold text-white mb-2">Available to link</h2>
+        <p className="text-xs text-gray-500 mb-6">
+          Dev sandbox: only the synthetic documents below are available.
         </p>
-        <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {SANDBOX_AVAILABLE.map((doc) => (
-            <li key={doc.docUri}>
-              <button
-                onClick={() => openConsent(doc)}
-                className="w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-left text-sm hover:border-brand-500"
-              >
-                <p className="font-medium text-gray-900">{doc.displayName}</p>
-                <p className="mt-1 text-xs text-gray-500">{doc.docUri}</p>
-              </button>
-            </li>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {SANDBOX_AVAILABLE.map((doc, i) => (
+            <motion.button
+              key={doc.docUri}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.1 + 0.3 }}
+              onClick={() => openConsent(doc)}
+              className="w-full rounded-[1.5rem] border border-white/10 bg-white/5 p-5 text-left hover:bg-white/10 hover:border-white/20 transition-all flex items-center justify-between group backdrop-blur-xl shadow-lg"
+            >
+              <div>
+                <p className="font-bold text-white group-hover:text-blue-400 transition-colors">{doc.displayName}</p>
+                <p className="mt-1 text-xs text-gray-500 font-mono truncate max-w-[200px]">{doc.docUri}</p>
+              </div>
+              <div className="w-8 h-8 rounded-full bg-black/40 border border-white/10 flex items-center justify-center group-hover:bg-blue-500/20 group-hover:border-blue-500/50 transition-colors">
+                <Plus size={16} className="text-gray-400 group-hover:text-blue-400 transition-colors" />
+              </div>
+            </motion.button>
           ))}
-        </ul>
+        </div>
       </section>
-    </main>
+    </div>
   );
 }
 
-function labelForType(t: DigilockerDocType): string {
-  // Cheap, locally-defined labels so we don't import the full schema.
-  const found = DIGILOCKER_DOC_TYPES.find((x) => x === t);
-  if (!found) return t;
-  return found
-    .split("_")
-    .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
-    .join(" ");
+function WalletCard({ doc, config, onRevoke, index }: { doc: DigilockerDocSummary, config: typeof SANDBOX_AVAILABLE[0], onRevoke: () => void, index: number }) {
+  const glassRef = useLiquidGlass({ scale: -112, blur: 5 });
+  
+  return (
+    <motion.div
+      ref={glassRef}
+      initial={{ opacity: 0, scale: 0.95, rotateX: 10 }}
+      animate={{ opacity: 1, scale: 1, rotateX: 0 }}
+      exit={{ opacity: 0, scale: 0.9, rotateX: -10 }}
+      transition={{ duration: 0.6, delay: index * 0.1, type: "spring", damping: 20 }}
+      whileHover={{ y: -8, rotateY: 2, scale: 1.02 }}
+      className="relative rounded-[2rem] overflow-hidden group perspective-1000 shadow-2xl"
+    >
+      <div className={cn("absolute inset-0 bg-gradient-to-br opacity-80 pointer-events-none transition-opacity duration-500 group-hover:opacity-100", config.color)} />
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-xl pointer-events-none" />
+      <div className="absolute inset-0 border border-white/10 rounded-[2rem] pointer-events-none" />
+      <div className="absolute inset-0 border-[0.5px] border-white/20 rounded-[2rem] opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none mix-blend-overlay" />
+      
+      <div className="relative z-10 p-6 h-48 flex flex-col justify-between">
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <h3 className="font-bold text-white text-lg tracking-tight">
+              {config.displayName}
+            </h3>
+            {doc.redacted.name && (
+              <p className="text-xs font-medium text-white/70 uppercase tracking-wider mt-1">{doc.redacted.name}</p>
+            )}
+          </div>
+          <div className="w-10 h-10 rounded-full bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+            <ShieldCheck size={18} className="text-white" />
+          </div>
+        </div>
+
+        <div>
+          {doc.redacted.maskedId && (
+            <p className="text-lg font-mono text-white/90 tracking-widest mb-3 drop-shadow-md">
+              {doc.redacted.maskedId}
+            </p>
+          )}
+          <div className="flex items-end justify-between">
+            <p className="text-[10px] text-white/50 uppercase tracking-widest">
+              Fetched {new Date(doc.fetchedAt).toLocaleDateString()}
+            </p>
+            <button
+              onClick={onRevoke}
+              className="text-[10px] font-bold uppercase tracking-wider text-red-300 hover:text-red-200 transition-colors bg-red-500/20 px-3 py-1.5 rounded-full opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 duration-300"
+            >
+              Revoke
+            </button>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
 }
+

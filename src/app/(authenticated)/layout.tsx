@@ -1,10 +1,6 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import Sidebar from "@/components/Sidebar";
-import { SESSION_COOKIE_NAME, verifySessionCookie, findUserById } from "@/lib/auth";
-import { getServiceClient } from "@/lib/db";
-
-import { GlobalMentor } from "@/components/GlobalMentor";
+import { createClient } from "@/utils/supabase/server";
+import { CopilotLayout } from "@/components/dashboard/CopilotLayout";
 
 /**
  * Layout shared by every page under (authenticated)/. Verifies the
@@ -18,24 +14,16 @@ export default async function AuthenticatedLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value);
-  if (!session) {
-    redirect("/login");
-  }
-  // Re-fetch role on every request so a privilege revocation takes
-  // effect on the next navigation.
-  const user = await findUserById(getServiceClient(), session.userId);
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  
   if (!user) {
     redirect("/login");
   }
-  if (user.is_deleted) {
-    redirect("/account/deletion-pending");
-  }
+
   return (
-    <div className="mx-auto flex max-w-6xl gap-6 px-4 py-8 sm:px-6">
-      <Sidebar />
-      <div className="min-w-0 flex-1">{children}</div>
-      <GlobalMentor />
-    </div>
+    <CopilotLayout>
+      {children}
+    </CopilotLayout>
   );
 }

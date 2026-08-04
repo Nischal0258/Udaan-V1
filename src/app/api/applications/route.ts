@@ -6,31 +6,28 @@
  *                          record a real application.
  */
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import {
-  SESSION_COOKIE_NAME,
-  verifySessionCookie,
-  findUserById,
-} from "@/lib/auth";
+import { findUserById } from "@/lib/auth";
+import { getServiceClient } from "@/lib/db";
 import {
   createApplication,
   listApplicationsForStudent,
   OpportunityStoreError,
 } from "@/lib/opportunity-store";
-import { getServiceClient } from "@/lib/db";
 import { createApplicationSchema } from "@/lib/schemas/opportunity";
 import { getRequestMeta } from "@/lib/request";
+import { createClient } from "@/utils/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(): Promise<NextResponse> {
-  const session = verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value);
-  if (!session) {
+export async function GET(_request: Request): Promise<NextResponse> {
+  const supabase = await createClient();
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const apps = await listApplicationsForStudent(session.userId);
+    const apps = await listApplicationsForStudent(authUser.id);
     return NextResponse.json({ applications: apps });
   } catch (err) {
     if (err instanceof OpportunityStoreError) {
@@ -44,11 +41,12 @@ export async function GET(): Promise<NextResponse> {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const session = verifySessionCookie(cookies().get(SESSION_COOKIE_NAME)?.value);
-  if (!session) {
+  const supabase = await createClient();
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  if (!authUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const user = await findUserById(getServiceClient(), session.userId);
+  const user = await findUserById(getServiceClient(), authUser.id);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
