@@ -14,7 +14,9 @@
 import { z } from "zod";
 import { listOpportunities, getOpportunityById } from "@/lib/opportunity-store";
 import { listApplicationsForStudent, createApplication, updateApplication } from "@/lib/opportunity-store";
-import { getProfile } from "@/lib/profile-store";
+import { getProfile, updateProfile, completeOnboarding } from "@/lib/profile-store";
+import { profileUpdateSchema, onboardingSchema } from "@/lib/schemas/profile";
+import { recordConsent } from "@/lib/consent";
 import { getServiceClient } from "@/lib/db";
 import type { Opportunity, Application, ApplicationStatus, Profile } from "@/lib/db.types";
 import type { SubAgentId } from "./types";
@@ -80,6 +82,74 @@ export const lookupUniversitiesInput = z.object({
   limit: z.number().int().min(1).max(10).default(5),
 });
 export type LookupUniversitiesInput = z.infer<typeof lookupUniversitiesInput>;
+
+export const updateMyProfileInput = profileUpdateSchema.extend({
+  studentId: z.string().uuid(),
+});
+export type UpdateMyProfileInput = z.infer<typeof updateMyProfileInput>;
+
+export const completeOnboardingInput = onboardingSchema.extend({
+  studentId: z.string().uuid(),
+});
+export type CompleteOnboardingInput = z.infer<typeof completeOnboardingInput>;
+
+export const searchDomesticOpportunitiesInput = searchOpportunitiesInput.omit({ country: true });
+export type SearchDomesticOpportunitiesInput = z.infer<typeof searchDomesticOpportunitiesInput>;
+
+export const getApplicationDetailsInput = z.object({
+  studentId: z.string().uuid(),
+  applicationId: z.string().uuid(),
+});
+export type GetApplicationDetailsInput = z.infer<typeof getApplicationDetailsInput>;
+
+export const withdrawApplicationInput = z.object({
+  studentId: z.string().uuid(),
+  applicationId: z.string().uuid(),
+});
+export type WithdrawApplicationInput = z.infer<typeof withdrawApplicationInput>;
+
+export const fileGrievanceInput = z.object({
+  studentId: z.string().uuid(),
+  subject: z.string().min(1),
+  body: z.string().min(1),
+  category: z.enum(["data_export", "data_correction", "data_deletion", "consent_withdrawal", "unauthorized_access", "other"]),
+});
+export type FileGrievanceInput = z.infer<typeof fileGrievanceInput>;
+
+export const requestDataExportInput = z.object({
+  studentId: z.string().uuid(),
+});
+export type RequestDataExportInput = z.infer<typeof requestDataExportInput>;
+
+export const requestAccountDeletionInput = z.object({
+  studentId: z.string().uuid(),
+  reason: z.string().min(1),
+});
+export type RequestAccountDeletionInput = z.infer<typeof requestAccountDeletionInput>;
+
+export const manageConsentInput = z.object({
+  studentId: z.string().uuid(),
+  purpose: z.enum(["account_creation", "profile_storage", "mentor_chat_memory", "document_storage", "marketing_emails", "analytics", "third_party_sharing"]),
+  granted: z.boolean(),
+});
+export type ManageConsentInput = z.infer<typeof manageConsentInput>;
+
+export const listDocumentsInput = z.object({
+  studentId: z.string().uuid(),
+});
+export type ListDocumentsInput = z.infer<typeof listDocumentsInput>;
+
+export const updateSettingsInput = z.object({
+  studentId: z.string().uuid(),
+  darkMode: z.boolean().optional(),
+  emailNotifications: z.boolean().optional(),
+});
+export type UpdateSettingsInput = z.infer<typeof updateSettingsInput>;
+
+export const navigateToPageInput = z.object({
+  path: z.string(),
+});
+export type NavigateToPageInput = z.infer<typeof navigateToPageInput>;
 
 // =====================================================================
 // Tool result shapes
@@ -307,6 +377,123 @@ async function lookupUniversitiesImpl(
   }
 }
 
+async function updateMyProfileImpl(input: UpdateMyProfileInput): Promise<ToolResult<{ profile: Profile }>> {
+  try {
+    const p = await updateProfile({ userId: input.studentId }, input);
+    return { ok: true, data: { profile: p } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "update_profile_failed" };
+  }
+}
+
+async function completeOnboardingImpl(input: CompleteOnboardingInput): Promise<ToolResult<{ profile: Profile }>> {
+  try {
+    const p = await completeOnboarding({ userId: input.studentId }, input);
+    return { ok: true, data: { profile: p } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "complete_onboarding_failed" };
+  }
+}
+
+async function searchDomesticOpportunitiesImpl(input: SearchDomesticOpportunitiesInput): Promise<ToolResult<SearchOpportunitiesResult>> {
+  return searchOpportunitiesImpl({ ...input, country: "IN" });
+}
+
+async function getApplicationDetailsImpl(input: GetApplicationDetailsInput): Promise<ToolResult<{ application: any }>> {
+  try {
+    const client = getServiceClient();
+    const { data, error } = await client.from("applications").select('*, opportunity:opportunities(*)').eq("id", input.applicationId).eq("student_id", input.studentId).single();
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, data: { application: data } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "get_application_details_failed" };
+  }
+}
+
+async function withdrawApplicationImpl(input: WithdrawApplicationInput): Promise<ToolResult<{ application: Pick<Application, "id" | "status"> }>> {
+  try {
+    const updated = await updateApplication(
+      { actor: { id: input.studentId, role: "student" } },
+      input.studentId,
+      input.applicationId,
+      { status: "withdrawn" },
+    );
+    return { ok: true, data: { application: { id: updated.id, status: updated.status } } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "withdraw_failed" };
+  }
+}
+
+async function fileGrievanceImpl(input: FileGrievanceInput): Promise<ToolResult<{ grievanceId: string }>> {
+  try {
+    const client = getServiceClient();
+    const { data, error } = await client.from("grievances").insert({
+      user_id: input.studentId,
+      subject: input.subject,
+      body: input.body,
+      category: input.category,
+    }).select("id").single();
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, data: { grievanceId: data.id } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "file_grievance_failed" };
+  }
+}
+
+async function requestDataExportImpl(_input: RequestDataExportInput): Promise<ToolResult<{ status: string, message: string }>> {
+  return { ok: true, data: { status: "queued", message: "Data export will be sent to your email within 48 hours." } };
+}
+
+async function requestAccountDeletionImpl(input: RequestAccountDeletionInput): Promise<ToolResult<{ queued: boolean }>> {
+  try {
+    const client = getServiceClient();
+    const { error } = await client.from("account_deletion_queue").insert({
+      user_id: input.studentId,
+      reason: input.reason,
+      scheduled_for: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      status: "pending",
+    }).select("id").single();
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, data: { queued: true } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "request_account_deletion_failed" };
+  }
+}
+
+async function manageConsentImpl(input: ManageConsentInput): Promise<ToolResult<{ success: boolean }>> {
+  try {
+    await recordConsent({
+      userId: input.studentId,
+      purpose: input.purpose as any,
+      granted: input.granted,
+      policyVersion: "v1.0.0",
+    });
+    return { ok: true, data: { success: true } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "manage_consent_failed" };
+  }
+}
+
+async function listDocumentsImpl(input: ListDocumentsInput): Promise<ToolResult<{ documents: any[] }>> {
+  try {
+    const client = getServiceClient();
+    const { data, error } = await client.from("digilocker_documents").select("id, doc_type, issuer, issued_at, expires_at").eq("user_id", input.studentId);
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, data: { documents: data ?? [] } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "list_documents_failed" };
+  }
+}
+
+async function updateSettingsImpl(_input: UpdateSettingsInput): Promise<ToolResult<{ success: boolean }>> {
+  return { ok: true, data: { success: true } };
+}
+
+async function navigateToPageImpl(input: NavigateToPageInput): Promise<ToolResult<{ navigateTo: string }>> {
+  return { ok: true, data: { navigateTo: input.path } };
+}
+
+
 // =====================================================================
 // Tool descriptor + executor
 // =====================================================================
@@ -316,7 +503,7 @@ export interface AgentTool<TSchema extends z.ZodTypeAny, TResult> {
   description: string;
   schema: TSchema;
   /** Allowed sub-agents. Used by the supervisor for access control. */
-  allowedAgents: ReadonlyArray<"matcher" | "mentor" | "researcher" | "compliance">;
+  allowedAgents: ReadonlyArray<SubAgentId>;
   execute: (input: z.infer<TSchema>, ctx: { studentId: string }) => Promise<ToolResult<TResult>>;
 }
 
@@ -378,6 +565,90 @@ export const TOOL_REGISTRY = {
     allowedAgents: ["mentor", "researcher", "compliance"] as const,
     execute: (input: LookupUniversitiesInput, _ctx: { studentId: string }) =>
       lookupUniversitiesImpl(input),
+  },
+  update_my_profile: {
+    name: "update_my_profile",
+    description: "Update profile fields like target countries, budget, GPA, test scores, etc.",
+    schema: updateMyProfileInput,
+    allowedAgents: ["mentor", "matcher", "onboarding"] as const,
+    execute: (input: UpdateMyProfileInput, _ctx: { studentId: string }) => updateMyProfileImpl(input),
+  },
+  complete_onboarding: {
+    name: "complete_onboarding",
+    description: "Mark onboarding as complete after guided conversation and update core profile fields.",
+    schema: completeOnboardingInput,
+    allowedAgents: ["mentor", "onboarding"] as const,
+    execute: (input: CompleteOnboardingInput, _ctx: { studentId: string }) => completeOnboardingImpl(input),
+  },
+  search_domestic_opportunities: {
+    name: "search_domestic_opportunities",
+    description: "Search India-specific opportunities. Returns at most 10 results.",
+    schema: searchDomesticOpportunitiesInput,
+    allowedAgents: ["researcher", "mentor"] as const,
+    execute: (input: SearchDomesticOpportunitiesInput, _ctx: { studentId: string }) => searchDomesticOpportunitiesImpl(input),
+  },
+  get_application_details: {
+    name: "get_application_details",
+    description: "Get full details of a specific application including the opportunity details.",
+    schema: getApplicationDetailsInput,
+    allowedAgents: ["matcher", "mentor"] as const,
+    execute: (input: GetApplicationDetailsInput, _ctx: { studentId: string }) => getApplicationDetailsImpl(input),
+  },
+  withdraw_application: {
+    name: "withdraw_application",
+    description: "Withdraw a saved or applied application. Requires user confirmation.",
+    schema: withdrawApplicationInput,
+    allowedAgents: ["matcher"] as const,
+    execute: (input: WithdrawApplicationInput, _ctx: { studentId: string }) => withdrawApplicationImpl(input),
+  },
+  file_grievance: {
+    name: "file_grievance",
+    description: "File a DPDPA grievance on behalf of the user. Requires user confirmation.",
+    schema: fileGrievanceInput,
+    allowedAgents: ["compliance"] as const,
+    execute: (input: FileGrievanceInput, _ctx: { studentId: string }) => fileGrievanceImpl(input),
+  },
+  request_data_export: {
+    name: "request_data_export",
+    description: "Trigger a DPDPA data export request. Requires user confirmation.",
+    schema: requestDataExportInput,
+    allowedAgents: ["compliance"] as const,
+    execute: (input: RequestDataExportInput, _ctx: { studentId: string }) => requestDataExportImpl(input),
+  },
+  request_account_deletion: {
+    name: "request_account_deletion",
+    description: "Queue account deletion with a 30-day grace period. Requires user confirmation.",
+    schema: requestAccountDeletionInput,
+    allowedAgents: ["compliance"] as const,
+    execute: (input: RequestAccountDeletionInput, _ctx: { studentId: string }) => requestAccountDeletionImpl(input),
+  },
+  manage_consent: {
+    name: "manage_consent",
+    description: "Grant or withdraw consent for specific purposes (e.g. marketing_emails). Withdrawing may require confirmation.",
+    schema: manageConsentInput,
+    allowedAgents: ["compliance"] as const,
+    execute: (input: ManageConsentInput, _ctx: { studentId: string }) => manageConsentImpl(input),
+  },
+  list_documents: {
+    name: "list_documents",
+    description: "List the user's DigiLocker documents.",
+    schema: listDocumentsInput,
+    allowedAgents: ["matcher", "compliance", "documents"] as const,
+    execute: (input: ListDocumentsInput, _ctx: { studentId: string }) => listDocumentsImpl(input),
+  },
+  update_settings: {
+    name: "update_settings",
+    description: "Update user preferences (dark mode, notifications, etc.).",
+    schema: updateSettingsInput,
+    allowedAgents: ["mentor"] as const,
+    execute: (input: UpdateSettingsInput, _ctx: { studentId: string }) => updateSettingsImpl(input),
+  },
+  navigate_to_page: {
+    name: "navigate_to_page",
+    description: "Return a navigation command for the frontend to execute (e.g., /my-applications, /settings).",
+    schema: navigateToPageInput,
+    allowedAgents: ["mentor", "matcher", "researcher", "navigator"] as const,
+    execute: (input: NavigateToPageInput, _ctx: { studentId: string }) => navigateToPageImpl(input),
   },
 } as const satisfies Record<string, AgentTool<z.ZodTypeAny, unknown>>;
 

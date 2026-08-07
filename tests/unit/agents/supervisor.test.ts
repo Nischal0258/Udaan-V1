@@ -116,12 +116,12 @@ describe("supervisor / 5 intent-test queries (WP-10 deliverable)", () => {
       expect(routeEvent?.subAgent).toBe(q.expectedSubAgent);
 
       // The corresponding sub-agent should have been called.
-      const expectedMock = {
+      const expectedMock = ({
         matcher: runMatcher,
         mentor: runMentor,
         researcher: runOpportunityResearcher,
         compliance: runComplianceGuard,
-      }[q.expectedSubAgent];
+      } as any)[q.expectedSubAgent];
       expect(expectedMock).toHaveBeenCalledTimes(1);
     });
   }

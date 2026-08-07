@@ -81,7 +81,7 @@ export function createCostTracker(capUsd: number = DEFAULT_COST_CAP_USD): CostTr
     tokenCountOut: 0,
     capUsd,
     limitReached: false,
-    perAgent: { matcher: 0, mentor: 0, researcher: 0, compliance: 0 },
+    perAgent: { matcher: 0, mentor: 0, researcher: 0, compliance: 0, onboarding: 0, navigator: 0, documents: 0 },
   };
 }
 

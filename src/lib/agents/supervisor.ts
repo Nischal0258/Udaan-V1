@@ -24,6 +24,9 @@ import {
   runMatcher,
   runMentor,
   runOpportunityResearcher,
+  runOnboarding,
+  runNavigator,
+  runDocuments,
   type SubAgentContext,
   type SubAgentResult,
 } from "./sub-agents";
@@ -159,6 +162,12 @@ function dispatchToSubAgent(agent: SubAgentId) {
       return runOpportunityResearcher;
     case "compliance":
       return runComplianceGuard;
+    case "onboarding":
+      return runOnboarding;
+    case "navigator":
+      return runNavigator;
+    case "documents":
+      return runDocuments;
   }
 }
 

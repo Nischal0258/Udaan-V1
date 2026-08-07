@@ -14,13 +14,23 @@
 import type { AgentMessage } from "@/lib/db.types";
 
 /** All sub-agents the supervisor can route to. */
-export type SubAgentId = "matcher" | "mentor" | "researcher" | "compliance";
+export type SubAgentId = 
+  | "matcher" 
+  | "mentor" 
+  | "researcher" 
+  | "compliance"
+  | "onboarding"
+  | "navigator"
+  | "documents";
 
 export const ALL_SUB_AGENTS: readonly SubAgentId[] = [
   "matcher",
   "mentor",
   "researcher",
   "compliance",
+  "onboarding",
+  "navigator",
+  "documents",
 ] as const;
 
 /** The user's detected intent — what the supervisor decided they want. */

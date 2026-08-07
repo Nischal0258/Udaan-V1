@@ -499,3 +499,17 @@ Constraints:
 - Always cite every opportunity you mention`;
   return runSubAgent("matcher", system, ctx);
 }
+export async function runOnboarding(ctx: SubAgentContext): Promise<SubAgentResult> {
+  const system = `You are the Onboarding Agent for UDAAN.`;
+  return runSubAgent("onboarding", system, ctx);
+}
+
+export async function runNavigator(ctx: SubAgentContext): Promise<SubAgentResult> {
+  const system = `You are the Navigator Agent for UDAAN.`;
+  return runSubAgent("navigator", system, ctx);
+}
+
+export async function runDocuments(ctx: SubAgentContext): Promise<SubAgentResult> {
+  const system = `You are the Documents Agent for UDAAN.`;
+  return runSubAgent("documents", system, ctx);
+}
